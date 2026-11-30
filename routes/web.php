@@ -1,37 +1,39 @@
 <?php
 
-use App\Http\Controllers\AdminProjectController;
-use App\Http\Controllers\LoginController;
-use App\Http\Controllers\MahasiswaController;
-use App\Http\Controllers\ProjectController;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Http\Request;
+use App\Http\Controllers\LoginController;
+use App\Http\Controllers\AdminProjectController;
 
-Route::get('/login', [LoginController::class, 'index'])->name('login');
-Route::post('/actionlogin', [LoginController::class, 'login'])
-    ->middleware('throttle:6,1')
-    ->name('login.action');
-Route::post('/logout', [LoginController::class, 'logout'])
-    ->middleware('auth')
-    ->name('logout');
+// HALAMAN LOGIN
+Route::get('/login', function () {
+    return view('login');
+})->name('login');
 
-Route::get('/', function () {
-    return view('page.home');
-});
+// PROSES LOGIN
+Route::post('/login', [LoginController::class, 'login']);
 
-Route::get('/profile', [MahasiswaController::class, 'index']);
+// DASHBOARD ADMIN
+Route::get('/admin', function () {
+    return view('admin.home');
+})->name('admin.home');
 
-Route::get('/project', [ProjectController::class, 'index'])->name('project.index');
-Route::get('/project/{id}', [ProjectController::class, 'show'])->name('project.show');
+// KELOLA USER
+Route::get('/admin/users', function () {
+    return view('admin.users.index');
+})->name('admin.users.index');
 
-Route::get('/about', function () {
-    return view('page.about');
-});
+// KELOLA PROJECT
+Route::get('/admin/projects', [AdminProjectController::class, 'index'])
+    ->name('admin.project.index');
 
-Route::prefix('admin')->name('admin.')->middleware('auth')->group(function () {
-    Route::get('/', function () {
-        return view('admin.home');
-    })->name('home');
+// LOGOUT
+Route::post('/logout', function (Request $request) {
+    Auth::logout();
 
-    Route::get('/project/pdf', [AdminProjectController::class, 'exportPdf'])->name('project.pdf');
-    Route::resource('project', AdminProjectController::class)->except('show');
-});
+    $request->session()->invalidate();
+    $request->session()->regenerateToken();
+
+    return redirect()->route('login');
+})->name('logout');
